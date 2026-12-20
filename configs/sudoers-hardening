@@ -1,0 +1,24 @@
+# /etc/sudoers.d/50-slacksec - instalado por "slacksec install sudoers".
+# Se carga con "#includedir /etc/sudoers.d" (el "#" es parte de la directiva,
+# no un comentario), que slacksec anade al final de /etc/sudoers si falta.
+# Antes de instalarlo se valida con visudo -c; si despues no valida, se deshace.
+
+# Los comandos con sudo corren en su propio terminal: un programa lanzado con
+# sudo no puede escribir en el tuyo cuando termina (inyeccion de ordenes)
+Defaults use_pty
+
+# Registro de cada uso de sudo (quien, cuando, desde donde, que comando)
+Defaults logfile=/var/log/sudo.log
+
+# PATH fijo para lo que se ejecuta como root: sin el, un programa en tu
+# ~/bin o en el directorio actual con el nombre de un comando del sistema
+# correria como root
+Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# La contrasena vale 5 minutos y solo en este terminal (valores de serie,
+# fijados por si otro fichero los cambia)
+Defaults timestamp_timeout=5
+Defaults timestamp_type=tty
+
+# Variables de entorno: solo pasan las de la lista segura de sudo
+Defaults env_reset

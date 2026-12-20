@@ -1,0 +1,115 @@
+#compdef slacksec
+# Completado de slacksec para zsh. Hace lo mismo que el de bash
+# (completions/slacksec.bash): comandos, opciones de cada comando, componentes,
+# ids de copias y usuarios, sin repetir lo ya escrito.
+# Activarlo (en ~/.zshrc, ANTES de compinit; tambien en el de root):
+#   fpath=(/opt/slacksec/completions $fpath)
+#   autoload -Uz compinit && compinit
+
+_slacksec() {
+  local -a commands components sections ids people options seen accepted
+  local root='' ret=1
+  integer first=2
+  commands=(
+    'audit:audita el sistema (solo lectura); --deep anade busquedas lentas'
+    'kconfig:audita una config de kernel'
+    'diff:muestra que cambiaria install'
+    'install:instala las configs (simulacion sin --apply)'
+    'list-backups:lista las copias y que cambiaria deshacerlas'
+    'rollback:deshace una copia concreta'
+    'restore:devuelve lo cambiado a su original'
+    'browsers:suites TLS de Chrome, Chromium y Brave de cada usuario'
+    'accept:avisos aceptados (no cuentan en el resumen)'
+    'help:muestra la ayuda'
+  )
+  # INSTALL_COMPONENTS e INSTALL_OPTIONAL (lib/install.sh); un test lo comprueba
+  components=(sysctl openssl gnutls mozilla chromium modprobe ssh ssh-client sudoers docker ufw-docker auditd cron dns networkmanager postfix nfs avahi)
+  # AUDIT_KEYS (bin/slacksec); un test lo comprueba
+  sections=(sysctl kconfig openssl tls browsers system ssh services time fstab privesc secrets boot logging mail packages ufw nfs avahi docker containers desktop networkmanager dns deep)
+
+  # Opcion global: slacksec --root DIR <comando>
+  if (( CURRENT > 2 )) && [[ ${words[2]} == --root ]]; then
+    if (( CURRENT == 3 )); then
+      _files -/
+      return
+    fi
+    root=${~words[3]}
+    first=4
+  fi
+
+  if (( CURRENT == first )); then
+    _describe -t commands 'comando' commands && ret=0
+    if (( first == 2 )); then
+      compadd -- --root && ret=0
+    fi
+    # Alias (--restore, -h, --help): solo si ya se ha empezado con "-"
+    if [[ $PREFIX == -* ]]; then
+      compadd -- --restore -h --help && ret=0
+    fi
+    return ret
+  fi
+
+  # Lo ya escrito ANTES del cursor (no la palabra que se esta completando):
+  # "-F seen" lo deja fuera de las propuestas
+  seen=(${words[1,CURRENT-1]})
+  case ${words[first]} in
+    audit)
+      if [[ -n ${seen[(r)--only]} ]]; then
+        compadd -F seen -- --deep --problems && ret=0
+        compadd -F seen -a sections && ret=0
+      else
+        compadd -F seen -- --deep --problems --only --save && ret=0
+      fi
+      ;;
+    accept)
+      if (( CURRENT == first + 1 )); then
+        compadd -- --list --remove && ret=0
+      elif (( CURRENT == first + 2 )) && [[ ${words[first+1]} == --remove ]]; then
+        # el texto a quitar: uno de los aceptados (compadd lo entrecomilla)
+        if [[ -r ${root%/}/etc/slacksec/aceptados ]]; then
+          accepted=(${(f)"$(grep -vE '^[[:space:]]*(#|$)' ${root%/}/etc/slacksec/aceptados)"})
+          compadd -a accepted && ret=0
+        fi
+      fi
+      ;;
+    kconfig)
+      # un solo fichero
+      if (( CURRENT == first + 1 )); then
+        _files && ret=0
+      fi
+      ;;
+    diff)
+      compadd -F seen -a components && ret=0
+      ;;
+    install)
+      options=(--apply --force)
+      compadd -F seen -a options && ret=0
+      compadd -F seen -a components && ret=0
+      ;;
+    restore | --restore)
+      compadd -F seen -- --dry-run && ret=0
+      compadd -F seen -a components && ret=0
+      ;;
+    browsers)
+      # --check, --apply y --undo se excluyen entre si; solo cuentas de persona de esa raiz
+      if [[ -z ${seen[(r)--check]} && -z ${seen[(r)--apply]} && -z ${seen[(r)--undo]} ]]; then
+        compadd -- --check --apply --undo && ret=0
+      fi
+      if [[ -r ${root%/}/etc/passwd ]]; then
+        people=(${(f)"$(awk -F: '$3 >= 1000 && $3 != 65534 { print $1 }' ${root%/}/etc/passwd)"})
+        compadd -F seen -a people && ret=0
+      fi
+      ;;
+    rollback)
+      compadd -F seen -- --dry-run && ret=0
+      # un solo id: si ya hay uno escrito no se ofrecen mas
+      if [[ -z ${seen[(r)<->-<->]} ]]; then
+        ids=(${root%/}/var/lib/slacksec/backups/<->-<->(N/:t))
+        compadd -a ids && ret=0
+      fi
+      ;;
+  esac
+  return ret
+}
+
+_slacksec "$@"

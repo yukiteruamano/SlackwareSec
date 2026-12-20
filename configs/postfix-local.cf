@@ -1,0 +1,30 @@
+# Postfix solo local - lo aplica "slacksec install postfix" a /etc/postfix/main.cf
+# sin borrar nada: una linea activa con otro valor se comenta ("# [slacksec]
+# antes: ...") y debajo va la nueva; un parametro que no estaba se anade junto
+# a su ejemplo comentado. Volver a instalar no cambia lo que ya esta igual.
+#
+# Resultado: el correo del sistema (cron, slacksec, smartd, avisos de Postfix)
+# se entrega en /var/spool/mail/<usuario> de este equipo y nada mas: no se
+# escucha en la red, no se reenvia a nadie y no sale nada hacia Internet.
+
+# Ni el puerto 25 de la red: solo 127.0.0.1 (ademas, master.cf queda sin
+# servicios inet: el correo local entra por sendmail/postdrop, no por SMTP)
+inet_interfaces = loopback-only
+# Dominios que se entregan aqui: el nombre del equipo y localhost
+mydestination = $myhostname, localhost.$mydomain, localhost
+# Clientes de confianza para reenviar: solo este equipo
+mynetworks = 127.0.0.0/8 [::1]/128
+# No se reenvia correo de otros dominios
+relay_domains =
+relayhost =
+# Lo que no es de este equipo no sale: se devuelve con este motivo
+default_transport = error:solo se entrega correo local en este equipo
+relay_transport = error:solo se entrega correo local en este equipo
+# Alias solo de /etc/aliases (sin la consulta NIS por la red del valor por defecto)
+alias_maps = $default_database_type:/etc/aliases
+alias_database = $default_database_type:/etc/aliases
+# No confirmar a nadie que una cuenta existe (VRFY), ni decir que programa es
+disable_vrfy_command = yes
+smtpd_banner = $myhostname ESMTP
+# Sin avisos de correo nuevo por la red (comsat, puerto 512)
+biff = no

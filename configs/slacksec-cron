@@ -1,0 +1,46 @@
+#!/bin/sh
+# /etc/cron.weekly/slacksec - instalado por "slacksec install cron".
+# Auditoria semanal. El informe (solo WARN y FAIL) queda en
+# /var/log/slacksec.log, legible solo por root. Se guarda el resultado
+# (--save) y, si hay algun FAIL o algun aviso o puerto abierto a la red nuevo
+# desde la semana anterior, queda un aviso en /var/log/syslog y llega un
+# correo a root (si hay quien lo entregue).
+umask 077
+log=/var/log/slacksec.log
+
+# usage: pid_alive FICHERO -> 0 si el proceso de ese pidfile sigue en marcha
+pid_alive() {
+  [ -r "$1" ] || return 1
+  read -r pid <"$1" || return 1
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+# usage: mail_ready -> 0 si un correo a root se entregaria ya. Postfix y
+# Sendmail solo dejan el mensaje en su cola si su daemon no esta en marcha
+# (postdrop: "unable to look up public/pickup"); msmtp o dma lo envian solos.
+mail_ready() {
+  command -v mail >/dev/null 2>&1 || return 1
+  if [ -x /usr/sbin/postdrop ]; then
+    pid_alive /var/spool/postfix/pid/master.pid
+  elif [ -e /etc/mail/sendmail.cf ]; then
+    pid_alive /var/run/sendmail.pid
+  else
+    return 0
+  fi
+}
+
+/opt/slacksec/bin/slacksec audit --problems --save >"$log" 2>&1
+rc=$?
+if [ "$rc" -ne 0 ] || grep -q '^  NUEVOS:' "$log"; then
+  subject="slacksec: $(hostname) necesita revision"
+  note="sin correo: no hay servidor de correo en marcha"
+  if mail_ready; then
+    if mail -s "$subject" root <"$log" 2>/dev/null; then
+      note="correo enviado a root"
+    else
+      note="no se ha podido enviar el correo a root"
+    fi
+  fi
+  logger -t slacksec -p user.warning "$subject: revisa /var/log/slacksec.log ($note)" 2>/dev/null
+fi
+exit 0

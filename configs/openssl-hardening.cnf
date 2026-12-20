@@ -1,0 +1,41 @@
+# /etc/ssl/openssl.cnf.d/50-hardening.cnf - Politica de slacksec para OpenSSL
+#
+# NO sustituye a openssl.cnf: "slacksec install openssl" deja el original como
+# esta y le anade al FINAL una sola linea:
+#   .include /etc/ssl/openssl.cnf.d/50-hardening.cnf
+# OpenSSL fusiona las secciones que se repiten y, para una misma clave, gana el
+# ultimo valor: estas secciones completan o pisan las del original y el resto
+# (CA, req, TSA, CMP de demo, providers, FIPS...) sigue igual.
+# OJO: cualquier linea que pongas DESPUES del .include cae en la ultima seccion
+# de este fichero ("slacksec audit" lo avisa).
+#
+# Requisito (lo comprueba el instalador): que el original no use otros nombres
+# para openssl_conf / ssl_conf / system_default.
+
+[ default ]
+openssl_conf = openssl_init
+
+[ openssl_init ]
+ssl_conf = ssl_sect
+
+# Politica TLS por defecto para todo el sistema (SSL_CTX_new la aplica salvo
+# que la aplicacion la sobrescriba). SECLEVEL=2: RSA/DH >= 2048, ECC >= 224,
+# sin SHA-1 en firmas. En TLS 1.2 se quitan ademas el intercambio de claves RSA
+# estatico (!kRSA: sin forward secrecy) y las suites con HMAC-SHA1 (!SHA1: las
+# CBC antiguas). Si un servidor viejo deja de conectar, vuelve a "DEFAULT:@SECLEVEL=2". Un valor erroneo aqui rompe TODOS los clientes TLS
+# (curl, wget, slackpkg): el instalador lo valida con "openssl ciphers -s".
+[ ssl_sect ]
+system_default = system_default_sect
+
+[ system_default_sect ]
+MinProtocol = TLSv1.2
+CipherString = DEFAULT:!kRSA:!SHA1:@SECLEVEL=2
+
+# openssl req: RSA de 3072 bits (128 bits de seguridad) y firmas SHA-256
+[ req ]
+default_bits = 3072
+default_md = sha256
+
+# TSA de ejemplo: sin SHA-1 entre los resumenes aceptados
+[ tsa_config1 ]
+digests = sha256, sha384, sha512

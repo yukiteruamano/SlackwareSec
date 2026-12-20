@@ -1,0 +1,32 @@
+# /etc/gnutls/config - Politica de slacksec para GnuTLS (>= 3.6.9)
+#
+# Equivale a la de OpenSSL (configs/openssl-hardening.cnf: MinProtocol=TLSv1.2,
+# SECLEVEL=2). La seccion [overrides] se aplica a TODOS los programas que
+# enlazan GnuTLS, usen la lista de prioridades que usen, y ninguno puede
+# volver a activar lo que aqui se desactiva. Aplica a los programas que
+# arranquen despues de instalarla.
+#
+# Comprobar la sintaxis (falla con opciones desconocidas):
+#   GNUTLS_SYSTEM_PRIORITY_FAIL_ON_INVALID=1 gnutls-cli --list >/dev/null
+# Manual: https://www.gnutls.org/manual/html_node/Disabling-algorithms-and-protocols.html
+
+[overrides]
+# TLS 1.0 y 1.1 desactivados (OpenSSL: MinProtocol = TLSv1.2)
+disabled-version = tls1.0
+disabled-version = tls1.1
+
+# Firmas con SHA-1 o MD5 inseguras, en certificados y en el handshake
+# (OpenSSL 3.x con SECLEVEL >= 1 tampoco las acepta)
+insecure-hash = sha1
+insecure-hash = md5
+
+# Al menos 112 bits de seguridad: RSA y DH >= 2048, ECC >= 224 (OpenSSL:
+# SECLEVEL=2). Es un minimo: los programas pueden pedir mas, no menos.
+min-verification-profile = medium
+
+# Mas alla de igualar: en TLS 1.2, sin intercambio de claves RSA estatico (sin
+# forward secrecy) ni suites con HMAC-SHA1 (las CBC antiguas). Lo mismo que
+# "!kRSA:!SHA1" en la politica de OpenSSL. Comentalas si un servidor viejo
+# deja de conectar.
+tls-disabled-kx = rsa
+tls-disabled-mac = sha1

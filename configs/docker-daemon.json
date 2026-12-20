@@ -1,0 +1,10 @@
+{
+  "ip": "127.0.0.1",
+  "icc": false,
+  "userland-proxy": true,
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}

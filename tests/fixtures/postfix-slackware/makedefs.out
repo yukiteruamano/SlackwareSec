@@ -1,0 +1,57 @@
+# Do not edit -- this file documents how Postfix was built for your machine.
+#----------------------------------------------------------------
+# Start of summary of user-configurable 'make makefiles' options.
+# CCARGS=-DUSE_TLS -DUSE_SASL_AUTH -I/usr/include/sasl -DUSE_CYRUS_SASL -DHAS_LDAP -I/usr/include/mysql -DHAS_MYSQL -DHAS_PCRE  -DHAS_SQLITE -I/usr/include -DHAS_LMDB '-DDEF_HTML_DIR="/usr/doc/postfix/html"'   '-DDEF_MANPAGE_DIR="/usr/man"'   '-DDEF_README_DIR="/usr/doc/postfix/readme"'
+# AUXLIBS=-lssl -lcrypto -L/usr/lib64/sasl2 -lsasl2
+# AUXLIBS_LDAP=-lldap -llber
+# AUXLIBS_LMDB=-L/usr/lib64 -llmdb
+# AUXLIBS_MYSQL=-L/usr/lib64/mysql -lmysqlclient -lz -lm
+# AUXLIBS_PCRE=-L/usr/lib64 -lpcre
+# AUXLIBS_SQLITE=-lsqlite3 -lpthread
+# shared=yes
+# dynamicmaps=yes
+# pie=yes
+# shlib_directory=/usr/lib64/postfix/MAIL_VERSION
+# End of summary of user-configurable 'make makefiles' options.
+#--------------------------------------------------------------
+# System-dependent settings and compiler/linker overrides.
+SYSTYPE	= LINUX7
+_AR	= ar
+ARFL	= rv
+_RANLIB	= ranlib
+SYSLIBS	= -pie -lssl -lcrypto -L/usr/lib64/sasl2 -lsasl2 -ldb -lnsl -lresolv -ldl -licui18n -licuuc 
+AUXLIBS_LDAP = -lldap -llber
+AUXLIBS_LMDB = -L/usr/lib64 -llmdb
+AUXLIBS_MYSQL = -L/usr/lib64/mysql -lmysqlclient -lz -lm
+AUXLIBS_PCRE = -L/usr/lib64 -lpcre
+AUXLIBS_SQLITE = -lsqlite3 -lpthread
+CC	= gcc -fPIC -I. -I../../include -DUSE_TLS -DUSE_SASL_AUTH -I/usr/include/sasl -DUSE_CYRUS_SASL -DHAS_LDAP -I/usr/include/mysql -DHAS_MYSQL -DHAS_PCRE -DHAS_SQLITE -I/usr/include -DHAS_LMDB '-DDEF_HTML_DIR="/usr/doc/postfix/html"' '-DDEF_MANPAGE_DIR="/usr/man"' '-DDEF_README_DIR="/usr/doc/postfix/readme"' -DHAS_DEV_URANDOM -DDEF_SHLIB_DIR=\"/usr/lib64/postfix/\$${mail_version}\" -DUSE_DYNAMIC_LIBS -DUSE_DYNAMIC_MAPS $(WARN)
+OPT	= -O2 -march=x86-64 -mtune=generic -fPIC
+DEBUG	= 
+AWK	= awk
+STRCASE = 
+EXPORT	= CCARGS='-I. -I../../include -DUSE_TLS -DUSE_SASL_AUTH -I/usr/include/sasl -DUSE_CYRUS_SASL -DHAS_LDAP -I/usr/include/mysql -DHAS_MYSQL -DHAS_PCRE -DHAS_SQLITE -I/usr/include -DHAS_LMDB '-DDEF_HTML_DIR="/usr/doc/postfix/html"' '-DDEF_MANPAGE_DIR="/usr/man"' '-DDEF_README_DIR="/usr/doc/postfix/readme"' -DHAS_DEV_URANDOM -DDEF_SHLIB_DIR=\"/usr/lib64/postfix/\$${mail_version}\" -DUSE_DYNAMIC_LIBS -DUSE_DYNAMIC_MAPS' OPT='-O2 -march=x86-64 -mtune=generic -fPIC' DEBUG=''
+WARN	= -Wall -Wno-comment -Wformat -Wimplicit -Wmissing-prototypes \
+	-Wparentheses -Wstrict-prototypes -Wswitch -Wuninitialized \
+	-Wunused -Wno-missing-braces -fno-common
+DEFINED_MAP_TYPES = ldap mysql pcre sqlite lmdb dev_urandom
+MAKE_FIX = 
+# Switch between Postfix static and dynamically-linked libraries.
+AR	= :
+RANLIB	= :
+LIB_PREFIX = postfix-
+LIB_SUFFIX = .so
+SHLIB_CFLAGS = -fPIC
+SHLIB_DIR = /usr/lib64/postfix/3.11.8
+SHLIB_LD = gcc -shared -Wl,-soname,${LIB}
+SHLIB_SYSLIBS = -lssl -lcrypto -L/usr/lib64/sasl2 -lsasl2 -ldb -lnsl -lresolv -ldl -licui18n -licuuc
+SHLIB_RPATH = -Wl,--enable-new-dtags -Wl,-rpath,${SHLIB_DIR}
+# Switch between dynamicmaps.cf plugins and hard-linked databases.
+NON_PLUGIN_MAP_OBJ = 
+PLUGIN_MAP_OBJ = $(MAP_OBJ)
+PLUGIN_MAP_OBJ_UPDATE = plugin_map_obj_update
+PLUGIN_MAP_SO_MAKE = plugin_map_so_make
+PLUGIN_MAP_SO_UPDATE = plugin_map_so_update
+PLUGIN_LD = gcc -shared
+POSTFIX_INSTALL_OPTS = 
+# Application-specific rules.

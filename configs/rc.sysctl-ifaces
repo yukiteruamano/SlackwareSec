@@ -1,0 +1,44 @@
+#!/bin/bash
+# /etc/rc.d/rc.sysctl-ifaces - Propaga los sysctl "por interfaz"
+#
+# accept/secure/send_redirects (IPv4) y accept_ra/accept_redirects (IPv6) se
+# evaluan por interfaz: "all"/"default" no corrigen las interfaces que ya
+# existian cuando rc.S cargo /etc/sysctl.d. Llamalo desde /etc/rc.d/rc.local:
+#   [ -x /etc/rc.d/rc.sysctl-ifaces ] && /etc/rc.d/rc.sysctl-ifaces
+#
+# Un valor que no se puede escribir no detiene el resto: se sigue con las
+# demas interfaces, se dice cual fallo y se sale con 1.
+set -uo pipefail
+
+readonly CONF=/etc/sysctl.d/90-local-sysctl.conf
+readonly KEYS=(ipv4/accept_redirects ipv4/secure_redirects ipv4/send_redirects
+  ipv6/accept_ra ipv6/accept_redirects)
+
+# usage: wanted_value FAMILY NAME -> valor de net.FAMILY.conf.all.NAME en CONF
+wanted_value() {
+  sed -nE "s/^-?net\.$1\.conf\.all\.$2[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p" "$CONF" | tail -n1
+}
+
+if [[ ! -r "$CONF" ]]; then
+  echo "rc.sysctl-ifaces: falta $CONF" >&2
+  exit 1
+fi
+
+failed=0
+for entry in "${KEYS[@]}"; do
+  family=${entry%%/*}
+  name=${entry#*/}
+  want=$(wanted_value "$family" "$name")
+  [[ -n "$want" ]] || continue
+  for dir in /proc/sys/net/"$family"/conf/*/; do
+    iface=$(basename "$dir")
+    [[ "$iface" == all || "$iface" == default ]] && continue
+    # la interfaz puede desaparecer (veth de un contenedor) entre el listado y la escritura
+    [[ -e "$dir$name" ]] || continue
+    if ! echo "$want" 2>/dev/null >"$dir$name"; then
+      echo "rc.sysctl-ifaces: no se pudo fijar net.$family.conf.$iface.$name = $want" >&2
+      failed=1
+    fi
+  done
+done
+exit "$failed"

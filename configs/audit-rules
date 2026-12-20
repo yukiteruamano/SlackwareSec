@@ -1,0 +1,55 @@
+## /etc/audit/rules.d/50-slacksec.rules - instalado por "slacksec install auditd".
+## Al instalar se quitan las vigilancias (-w) cuyo directorio padre no existe
+## en este equipo: auditctl dejaria de cargar las reglas siguientes al llegar a
+## una. (Vigilar un fichero que aun no existe, como el socket de Docker con el
+## daemon parado, si se puede.)
+## Aplicar: augenrules --load. Consultar: ausearch -i -k slacksec-docker (o
+## cualquier otra clave de abajo). Sin "-e 2": las reglas se pueden recargar.
+## "Old style watch rules are slower" al cargar es solo un aviso de audit 4.
+
+## Vaciar antes de cargar: el kernel conserva las reglas al parar auditd y
+## volver a anadirlas falla ("Rule exists"). augenrules sube el -D al principio
+## de audit.rules, asi que no borra las de otros ficheros de rules.d/.
+-D
+
+## Docker: quien habla con el daemon es root en el equipo
+-w /run/docker.sock -k slacksec-docker
+-w /etc/docker -p wa -k slacksec-docker
+-w /etc/default/docker -p wa -k slacksec-docker
+-w /etc/rc.d/rc.docker -p wa -k slacksec-docker
+
+## Privilegios y cuentas
+-w /etc/sudoers -p wa -k slacksec-privilegios
+-w /etc/sudoers.d -p wa -k slacksec-privilegios
+-w /etc/passwd -p wa -k slacksec-cuentas
+-w /etc/shadow -p wa -k slacksec-cuentas
+-w /etc/group -p wa -k slacksec-cuentas
+-w /etc/gshadow -p wa -k slacksec-cuentas
+-w /etc/pam.d -p wa -k slacksec-cuentas
+
+## Acceso remoto
+-w /etc/ssh/sshd_config -p wa -k slacksec-ssh
+-w /etc/ssh/sshd_config.d -p wa -k slacksec-ssh
+-w /root/.ssh -p wa -k slacksec-ssh
+
+## Firewall, arranque y tareas programadas
+-w /etc/ufw -p wa -k slacksec-firewall
+-w /etc/rc.d -p wa -k slacksec-arranque
+-w /etc/sysctl.d -p wa -k slacksec-arranque
+-w /etc/modprobe.d -p wa -k slacksec-arranque
+-w /etc/cron.d -p wa -k slacksec-cron
+-w /etc/cron.daily -p wa -k slacksec-cron
+-w /etc/cron.weekly -p wa -k slacksec-cron
+-w /var/spool/cron -p wa -k slacksec-cron
+
+## Las llamadas al sistema de 32 bits (binarios i386, int 0x80) tienen otros
+## numeros: sin su regla b32 pasan sin dejar rastro. Con un kernel sin
+## CONFIG_COMPAT el instalador quita las b32.
+
+## Carga y descarga de modulos del kernel
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k slacksec-modulos
+-a always,exit -F arch=b32 -S init_module,finit_module,delete_module -k slacksec-modulos
+
+## Programas que un usuario ejecuta como root (con sudo, su o un binario SUID)
+-a always,exit -F arch=b64 -S execve -C uid!=euid -F euid=0 -k slacksec-root
+-a always,exit -F arch=b32 -S execve -C uid!=euid -F euid=0 -k slacksec-root

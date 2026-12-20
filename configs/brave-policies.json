@@ -1,0 +1,17 @@
+{
+  "TorDisabled": true,
+  "BraveVPNDisabled": true,
+  "DefaultBraveHttpsUpgradeSetting": 2,
+  "BraveP3AEnabled": false,
+  "BraveStatsPingEnabled": false,
+  "BraveWebDiscoveryEnabled": false,
+  "BraveAIChatEnabled": false,
+  "BraveLocalAIEnabled": false,
+  "BraveRewardsDisabled": true,
+  "BraveWalletDisabled": true,
+  "BraveNewsDisabled": true,
+  "BraveTalkDisabled": true,
+  "IPFSEnabled": false,
+  "EmailAliasesEnabled": false,
+  "BraveWaybackMachineEnabled": false
+}
